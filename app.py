@@ -1,180 +1,107 @@
 import streamlit as st
-import random
-import json
+import pandas as pd
 from pathlib import Path
+import random
 
-st.set_page_config(page_title="中文工作站", page_icon="🇨🇳", layout="centered")
-
-WORDS = [
-    {"hanzi":"你好","pinyin":"Nǐ hǎo","meaning":"Xin chào","example":"你好！今天工作怎么样？","translation":"Xin chào! Hôm nay công việc thế nào?","topic":"Chào hỏi"},
-    {"hanzi":"谢谢","pinyin":"Xièxie","meaning":"Cảm ơn","example":"谢谢你的帮助。","translation":"Cảm ơn sự giúp đỡ của bạn.","topic":"Chào hỏi"},
-    {"hanzi":"请问","pinyin":"Qǐngwèn","meaning":"Cho tôi hỏi","example":"请问，这个怎么操作？","translation":"Cho tôi hỏi, cái này thao tác thế nào?","topic":"Giao tiếp"},
-    {"hanzi":"我明白了","pinyin":"Wǒ míngbai le","meaning":"Tôi hiểu rồi","example":"好的，我明白了。","translation":"Được, tôi hiểu rồi.","topic":"Giao tiếp"},
-    {"hanzi":"我不太明白","pinyin":"Wǒ bú tài míngbai","meaning":"Tôi chưa hiểu lắm","example":"不好意思，我不太明白。","translation":"Xin lỗi, tôi chưa hiểu lắm.","topic":"Giao tiếp"},
-    {"hanzi":"请再说一遍","pinyin":"Qǐng zài shuō yí biàn","meaning":"Vui lòng nói lại một lần nữa","example":"请再说一遍，可以吗？","translation":"Bạn có thể vui lòng nói lại một lần nữa không?","topic":"Giao tiếp"},
-    {"hanzi":"慢一点","pinyin":"Màn yìdiǎn","meaning":"Chậm hơn một chút","example":"请说慢一点。","translation":"Vui lòng nói chậm hơn một chút.","topic":"Giao tiếp"},
-    {"hanzi":"现在","pinyin":"Xiànzài","meaning":"Bây giờ / hiện tại","example":"现在可以开始吗？","translation":"Bây giờ có thể bắt đầu chưa?","topic":"Thời gian"},
-    {"hanzi":"马上","pinyin":"Mǎshàng","meaning":"Ngay lập tức / sắp","example":"我马上处理。","translation":"Tôi sẽ xử lý ngay.","topic":"Thời gian"},
-    {"hanzi":"问题","pinyin":"Wèntí","meaning":"Vấn đề","example":"这个产品有问题。","translation":"Sản phẩm này có vấn đề.","topic":"Chất lượng"},
-    {"hanzi":"不良品","pinyin":"Bùliángpǐn","meaning":"Hàng lỗi / sản phẩm không đạt","example":"这里发现了不良品。","translation":"Ở đây phát hiện sản phẩm lỗi.","topic":"Chất lượng"},
-    {"hanzi":"检查","pinyin":"Jiǎnchá","meaning":"Kiểm tra","example":"请检查这个位置。","translation":"Vui lòng kiểm tra vị trí này.","topic":"Chất lượng"},
-    {"hanzi":"确认","pinyin":"Quèrèn","meaning":"Xác nhận","example":"请帮忙确认一下。","translation":"Vui lòng hỗ trợ xác nhận.","topic":"Công việc"},
-    {"hanzi":"生产线","pinyin":"Shēngchǎnxiàn","meaning":"Dây chuyền sản xuất","example":"生产线现在正常吗？","translation":"Dây chuyền sản xuất hiện tại bình thường không?","topic":"Nhà máy"},
-    {"hanzi":"设备","pinyin":"Shèbèi","meaning":"Thiết bị / máy móc","example":"设备出了什么问题？","translation":"Thiết bị gặp vấn đề gì?","topic":"Nhà máy"},
-    {"hanzi":"工程师","pinyin":"Gōngchéngshī","meaning":"Kỹ sư","example":"请联系工程师。","translation":"Vui lòng liên hệ kỹ sư.","topic":"Nhà máy"},
-    {"hanzi":"样品","pinyin":"Yàngpǐn","meaning":"Mẫu","example":"这是新的样品。","translation":"Đây là mẫu mới.","topic":"Công việc"},
-    {"hanzi":"报告","pinyin":"Bàogào","meaning":"Báo cáo","example":"我会发送报告。","translation":"Tôi sẽ gửi báo cáo.","topic":"Công việc"},
-    {"hanzi":"什么时候","pinyin":"Shénme shíhou","meaning":"Khi nào","example":"什么时候可以完成？","translation":"Khi nào có thể hoàn thành?","topic":"Thời gian"},
-    {"hanzi":"今天","pinyin":"Jīntiān","meaning":"Hôm nay","example":"今天需要开会吗？","translation":"Hôm nay có cần họp không?","topic":"Thời gian"},
-]
-
-QUIZ = [
-    ("你好", "Xin chào", ["Cảm ơn", "Xin chào", "Tạm biệt", "Xin lỗi"]),
-    ("检查", "Kiểm tra", ["Sản xuất", "Báo cáo", "Kiểm tra", "Thiết bị"]),
-    ("不良品", "Hàng lỗi / sản phẩm không đạt", ["Hàng lỗi / sản phẩm không đạt", "Sản phẩm mới", "Dây chuyền", "Bản vẽ"]),
-    ("工程师", "Kỹ sư", ["Quản lý", "Đồng nghiệp", "Kỹ sư", "Khách hàng"]),
-    ("请再说一遍", "Vui lòng nói lại một lần nữa", ["Tôi hiểu rồi", "Vui lòng nói lại một lần nữa", "Chờ một chút", "Tôi sẽ xử lý"]),
-    ("设备", "Thiết bị / máy móc", ["Thiết bị / máy móc", "Vấn đề", "Mẫu", "Báo cáo"]),
-    ("确认", "Xác nhận", ["Kiểm tra", "Xác nhận", "Hoàn thành", "Bắt đầu"]),
-]
-
-def init_state():
-    st.session_state.setdefault("learned", [])
-    st.session_state.setdefault("card_index", 0)
-    st.session_state.setdefault("show_answer", False)
-    st.session_state.setdefault("quiz_index", 0)
-    st.session_state.setdefault("score", 0)
-    st.session_state.setdefault("answered", False)
-    st.session_state.setdefault("quiz_feedback", "")
-    st.session_state.setdefault("quiz_options", [])
-
-init_state()
-
+st.set_page_config(page_title="中文会话 HSK4–5", page_icon="🇨🇳", layout="centered")
 st.markdown("""
 <style>
-.block-container {max-width: 760px; padding-top: 1.2rem; padding-bottom: 3rem;}
-.big-hanzi {font-size: clamp(2.8rem, 13vw, 4.5rem); font-weight: 750; text-align:center; line-height:1.25;}
-.pinyin {font-size:1.35rem; text-align:center; color:#16866b; font-weight:650;}
-.meaning {font-size:1.2rem; text-align:center; margin:.5rem 0 1rem;}
-div.stButton > button {width:100%; min-height:2.8rem; border-radius:12px;}
-.small-note {color: #777; font-size:.88rem;}
+.block-container{max-width:850px;padding:1rem .8rem 3rem}
+.hero{background:linear-gradient(135deg,#173f37,#28745e);padding:1.2rem;border-radius:18px;color:white}
+.hero h1{color:white;margin:0;font-size:1.8rem}.hero p{color:#d8eee5;margin:.35rem 0 0}
+.hanzi{font-size:2rem;font-weight:750;line-height:1.35}.py{color:#138566;font-weight:650}
+div.stButton>button{min-height:2.7rem;border-radius:12px}
 </style>
-""", unsafe_allow_html=True)
+""",unsafe_allow_html=True)
 
-st.title("🇨🇳 中文工作站")
-st.caption("Học tiếng Trung từ con số 0 · Giao tiếp trong môi trường nhà máy")
+DATA = Path(__file__).parent / "vocab.csv"
+REQUIRED = ["hanzi","pinyin","meaning_vi","level","topic","example_zh","example_pinyin","example_vi"]
 
-with st.sidebar:
-    st.header("📍 Tiến độ học")
-    st.metric("Từ đã đánh dấu học", f"{len(st.session_state.learned)}/{len(WORDS)}")
-    st.progress(len(st.session_state.learned) / len(WORDS))
-    st.caption("Mẹo: học 5–10 từ mỗi ngày, đọc to Pinyin và câu ví dụ.")
-    st.divider()
-    st.markdown("**Lộ trình đề xuất**")
-    st.write("1. Chào hỏi và giao tiếp cơ bản")
-    st.write("2. Hỏi lại khi chưa hiểu")
-    st.write("3. Từ vựng nhà máy và chất lượng")
-    st.write("4. Trao đổi công việc và báo cáo")
+@st.cache_data
+def load_vocab():
+    df = pd.read_csv(DATA, dtype=str).fillna("")
+    for col in REQUIRED:
+        if col not in df.columns: df[col] = ""
+    df = df.drop_duplicates(subset=["hanzi"], keep="first")
+    return df
 
-tab1, tab2, tab3, tab4 = st.tabs(["📚 Từ vựng", "🃏 Flashcard", "✍️ Kiểm tra", "💬 Hội thoại"])
+df = load_vocab()
+st.markdown('<div class="hero"><h1>🇨🇳 中文会话 · HSK 4–5</h1><p>Học từ vựng có ngữ cảnh · Giao tiếp tự nhiên · Tối ưu iPhone</p></div>',unsafe_allow_html=True)
+st.caption(f"Kho hiện có: {len(df):,} mục từ · Có thể mở rộng lên 10.000+ mục bằng cách bổ sung CSV.")
 
+tab1,tab2,tab3,tab4 = st.tabs(["📚 Từ vựng","🧠 Ôn tập","💬 Hội thoại","📈 Tiến độ"])
 with tab1:
-    st.subheader("Từ vựng theo chủ đề")
-    topics = ["Tất cả"] + sorted(set(w["topic"] for w in WORDS))
-    topic = st.selectbox("Chọn chủ đề", topics)
-    search = st.text_input("Tìm từ tiếng Trung hoặc nghĩa tiếng Việt", placeholder="Ví dụ: kiểm tra, 设备...")
-    filtered = [w for w in WORDS if (topic == "Tất cả" or w["topic"] == topic)]
-    if search.strip():
-        q = search.strip().lower()
-        filtered = [w for w in filtered if q in w["hanzi"].lower() or q in w["pinyin"].lower() or q in w["meaning"].lower()]
-    st.caption(f"Có {len(filtered)} từ")
-    for w in filtered:
+    a,b=st.columns(2)
+    with a: level=st.selectbox("Cấp độ",["Tất cả"]+sorted(df.level.unique().tolist()))
+    with b: topic=st.selectbox("Chủ đề",["Tất cả"]+sorted(df.topic.unique().tolist()))
+    query=st.text_input("Tìm chữ Hán / Pinyin / nghĩa tiếng Việt",placeholder="Ví dụ: 沟通 hoặc giao tiếp")
+    view=df.copy()
+    if level!="Tất cả": view=view[view.level==level]
+    if topic!="Tất cả": view=view[view.topic==topic]
+    if query.strip():
+        q=query.strip().lower()
+        view=view[view.apply(lambda r:any(q in str(r[c]).lower() for c in ["hanzi","pinyin","meaning_vi","example_zh","example_vi"]),axis=1)]
+    st.write(f"**Tìm thấy {len(view):,} mục từ**")
+    page_size=20
+    pages=max(1,(len(view)+page_size-1)//page_size)
+    page=st.number_input("Trang",min_value=1,max_value=pages,value=1,step=1)
+    start=(page-1)*page_size
+    for _,r in view.iloc[start:start+page_size].iterrows():
         with st.container(border=True):
-            st.markdown(f"<div class='big-hanzi'>{w['hanzi']}</div>", unsafe_allow_html=True)
-            st.markdown(f"<div class='pinyin'>{w['pinyin']}</div>", unsafe_allow_html=True)
-            st.markdown(f"<div class='meaning'>{w['meaning']}</div>", unsafe_allow_html=True)
-            st.write(f"**Ví dụ:** {w['example']}")
-            st.caption(w["translation"])
-            if w["hanzi"] in st.session_state.learned:
-                st.button("✓ Đã học", key=f"done_{w['hanzi']}", disabled=True)
-            elif st.button("Đánh dấu đã học", key=f"learn_{w['hanzi']}"):
-                st.session_state.learned.append(w["hanzi"])
-                st.rerun()
+            st.markdown(f'<div class="hanzi">{r.hanzi}</div><div class="py">{r.pinyin} · {r.level}</div>',unsafe_allow_html=True)
+            st.markdown(f"**{r.meaning_vi}** · {r.topic}")
+            st.markdown(f"**Ví dụ:** {r.example_zh}")
+            st.caption(f"{r.example_pinyin}")
+            st.write(r.example_vi)
 
 with tab2:
-    st.subheader("Flashcard – ghi nhớ từ vựng")
-    idx = st.session_state.card_index % len(WORDS)
-    w = WORDS[idx]
-    st.caption(f"Thẻ {idx+1}/{len(WORDS)} · {w['topic']}")
-    with st.container(border=True):
-        st.markdown(f"<div class='big-hanzi'>{w['hanzi']}</div>", unsafe_allow_html=True)
-        if st.session_state.show_answer:
-            st.markdown(f"<div class='pinyin'>{w['pinyin']}</div>", unsafe_allow_html=True)
-            st.markdown(f"<div class='meaning'>{w['meaning']}</div>", unsafe_allow_html=True)
-            st.write(f"**Ví dụ:** {w['example']}")
-            st.caption(w["translation"])
-        else:
-            st.info("Hãy thử nhớ nghĩa và cách đọc trước khi lật thẻ.")
-    c1, c2 = st.columns(2)
-    with c1:
-        if st.button("👁️ Lật thẻ"):
-            st.session_state.show_answer = not st.session_state.show_answer
-            st.rerun()
-    with c2:
-        if st.button("Thẻ tiếp theo ➜"):
-            st.session_state.card_index = (idx + 1) % len(WORDS)
-            st.session_state.show_answer = False
-            st.rerun()
-    if st.button("✓ Đánh dấu từ này đã học"):
-        if w["hanzi"] not in st.session_state.learned:
-            st.session_state.learned.append(w["hanzi"])
-        st.session_state.card_index = (idx + 1) % len(WORDS)
-        st.session_state.show_answer = False
-        st.rerun()
+    st.subheader("Flashcard ngẫu nhiên")
+    if "card_index" not in st.session_state: st.session_state.card_index=0
+    if "known" not in st.session_state: st.session_state.known=[]
+    if len(df):
+        r=df.iloc[st.session_state.card_index % len(df)]
+        st.caption(f"Thẻ {(st.session_state.card_index % len(df))+1} / {len(df)}")
+        with st.container(border=True):
+            st.markdown(f'<div class="hanzi" style="text-align:center">{r.hanzi}</div>',unsafe_allow_html=True)
+            st.markdown(f'<div class="py" style="text-align:center">{r.pinyin}</div>',unsafe_allow_html=True)
+            if st.toggle("Hiện nghĩa và ví dụ",key=f"reveal_{st.session_state.card_index}"):
+                st.markdown(f"**{r.meaning_vi}**")
+                st.write(r.example_zh)
+                st.caption(r.example_pinyin)
+                st.write(r.example_vi)
+        c1,c2=st.columns(2)
+        with c1:
+            if st.button("Chưa thuộc",use_container_width=True):
+                st.session_state.card_index+=1; st.rerun()
+        with c2:
+            if st.button("Đã thuộc ✓",use_container_width=True):
+                st.session_state.known.append(r.hanzi); st.session_state.card_index+=1; st.rerun()
+        st.caption(f"Đã đánh dấu thuộc trong phiên này: {len(set(st.session_state.known))} từ")
+    else: st.info("Chưa có dữ liệu từ vựng.")
 
 with tab3:
-    st.subheader("Kiểm tra nhanh")
-    st.write("Chọn nghĩa tiếng Việt đúng của từ tiếng Trung.")
-    qi = st.session_state.quiz_index % len(QUIZ)
-    hanzi, answer, options = QUIZ[qi]
-    st.markdown(f"<div class='big-hanzi'>{hanzi}</div>", unsafe_allow_html=True)
-    if not st.session_state.quiz_options:
-        st.session_state.quiz_options = random.sample(options, len(options))
-    choice = st.radio("Nghĩa của từ là:", st.session_state.quiz_options, key=f"choice_{qi}")
-    if not st.session_state.answered:
-        if st.button("Kiểm tra đáp án"):
-            if choice == answer:
-                st.session_state.score += 1
-                st.session_state.quiz_feedback = "✅ Chính xác! Làm tốt lắm."
-            else:
-                st.session_state.quiz_feedback = f"❌ Chưa đúng. Đáp án: {answer}"
-            st.session_state.answered = True
-            st.rerun()
-    else:
-        st.success(st.session_state.quiz_feedback) if "Chính xác" in st.session_state.quiz_feedback else st.warning(st.session_state.quiz_feedback)
-        if st.button("Câu tiếp theo"):
-            st.session_state.quiz_index += 1
-            st.session_state.answered = False
-            st.session_state.quiz_feedback = ""
-            st.session_state.quiz_options = []
-            st.rerun()
-    st.caption(f"Điểm đúng tích lũy trong phiên này: {st.session_state.score}")
+    dialogues={
+    "Làm quen": [("你好，最近怎么样？","Nǐ hǎo, zuìjìn zěnmeyàng?","Chào bạn, gần đây thế nào?"),("最近工作比较忙，不过一切顺利。","Zuìjìn gōngzuò bǐjiào máng, búguò yíqiè shùnlì.","Gần đây công việc khá bận, nhưng mọi thứ vẫn thuận lợi."),("有时间的话，我们可以一起喝咖啡。","Yǒu shíjiān de huà, wǒmen kěyǐ yìqǐ hē kāfēi.","Nếu có thời gian, chúng ta có thể cùng uống cà phê.")],
+    "Trao đổi công việc": [("我想跟你确认一下项目进度。","Wǒ xiǎng gēn nǐ quèrèn yíxià xiàngmù jìndù.","Tôi muốn xác nhận với bạn về tiến độ dự án."),("目前进展正常，但是还有一个问题需要处理。","Mùqián jìnzhǎn zhèngcháng, dànshì hái yǒu yí ge wèntí xūyào chǔlǐ.","Hiện tại tiến triển bình thường, nhưng vẫn còn một vấn đề cần xử lý."),("好的，我会及时跟进并反馈结果。","Hǎo de, wǒ huì jíshí gēnjìn bìng fǎnkuì jiéguǒ.","Được, tôi sẽ theo dõi và phản hồi kết quả kịp thời.")],
+    "Báo cáo lỗi sản xuất": [("目前发现产品表面有划伤。","Mùqián fāxiàn chǎnpǐn biǎomiàn yǒu huáshāng.","Hiện tại phát hiện bề mặt sản phẩm có vết xước."),("影响范围确认了吗？","Yǐngxiǎng fànwéi quèrèn le ma?","Phạm vi ảnh hưởng đã được xác nhận chưa?"),("我们还在调查原因，确认后会马上通知你。","Wǒmen hái zài diàochá yuányīn, quèrèn hòu huì mǎshàng tōngzhī nǐ.","Chúng tôi vẫn đang điều tra nguyên nhân, sau khi xác nhận sẽ thông báo ngay cho bạn.")],
+    "Họp và thống nhất": [("我建议先处理影响交期的问题。","Wǒ jiànyì xiān chǔlǐ yǐngxiǎng jiāoqī de wèntí.","Tôi đề nghị xử lý trước vấn đề ảnh hưởng thời hạn giao hàng."),("我同意这个建议。具体负责人是谁？","Wǒ tóngyì zhège jiànyì. Jùtǐ fùzérén shì shéi?","Tôi đồng ý đề xuất này. Người phụ trách cụ thể là ai?"),("由我负责，完成后我会更新状态。","Yóu wǒ fùzé, wánchéng hòu wǒ huì gēngxīn zhuàngtài.","Tôi phụ trách, sau khi hoàn thành tôi sẽ cập nhật trạng thái.")]}
+    }
+    choice=st.selectbox("Chọn tình huống",list(dialogues))
+    showpy=st.toggle("Hiện Pinyin",True); showvi=st.toggle("Hiện tiếng Việt",True)
+    for i,(zh,py,vi) in enumerate(dialogues[choice]):
+        with st.container(border=True):
+            st.markdown(f"**{i+1}. {zh}**")
+            if showpy: st.markdown(f'<div class="py">{py}</div>',unsafe_allow_html=True)
+            if showvi: st.write(vi)
 
 with tab4:
-    st.subheader("Hội thoại tại nhà máy")
-    dialogues = [
-        ("A: 你好！", "A: Xin chào!"),
-        ("B: 你好！请问，你是工程师吗？", "B: Xin chào! Cho hỏi, bạn là kỹ sư phải không?"),
-        ("A: 是的。有什么问题？", "A: Đúng vậy. Có vấn đề gì?"),
-        ("B: 这里发现了不良品，请帮忙检查一下。", "B: Ở đây phát hiện sản phẩm lỗi, vui lòng hỗ trợ kiểm tra."),
-        ("A: 好的，我马上处理。", "A: Được, tôi sẽ xử lý ngay."),
-        ("B: 谢谢！", "B: Cảm ơn!"),
-    ]
-    for i, (cn, vi) in enumerate(dialogues):
-        with st.container(border=True):
-            st.markdown(f"**{cn}**")
-            st.write(vi)
-    st.info("Mẫu câu hữu ích: 不好意思，我的中文不太好。 — Xin lỗi, tiếng Trung của tôi chưa tốt lắm.")
+    st.subheader("Tổng quan kho học")
+    st.metric("Tổng số mục từ",f"{len(df):,}")
+    st.metric("Đã đánh dấu thuộc (phiên hiện tại)",len(set(st.session_state.get("known",[]))))
+    st.info("Bản hiện tại lưu trạng thái trong phiên trình duyệt. Để đồng bộ lâu dài giữa các thiết bị, cần bổ sung đăng nhập và cơ sở dữ liệu.")
 
+with st.expander("Cách bổ sung dữ liệu để đạt 10.000 từ"):
+    st.write("Thêm các dòng mới vào vocab.csv. Không dùng mục từ trùng chữ Hán. Mỗi dòng cần đủ 8 cột: hanzi, pinyin, meaning_vi, level, topic, example_zh, example_pinyin, example_vi.")
+    st.download_button("Tải mẫu CSV",data=pd.DataFrame(columns=REQUIRED).to_csv(index=False).encode("utf-8-sig"),file_name="vocab_template.csv",mime="text/csv")
 st.divider()
-st.caption("Bản khởi đầu 1.0 · Nội dung dùng tiếng Trung giản thể. Phần phát âm âm thanh trực tiếp có thể bổ sung ở phiên bản tiếp theo.")
+st.caption("Lưu ý: nhãn HSK trong dữ liệu là phân loại học tập; mục 'Chuyên ngành' không thuộc danh sách HSK chính thức.")
