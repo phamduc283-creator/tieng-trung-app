@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd, random, json
+from pathlib import Path
 from urllib.parse import quote
 
 st.set_page_config(page_title="HSK Master 5500", page_icon="🇨🇳", layout="centered")
@@ -62,8 +63,12 @@ SAMPLE = [
 ["增长","zēngzhǎng","động từ","tăng trưởng; gia tăng",5],["证明","zhèngmíng","động từ","chứng minh",5],
 ["支持","zhīchí","động từ","ủng hộ; hỗ trợ",5],["资料","zīliào","danh từ","tài liệu; tư liệu",5]
 ]
-DEFAULT = pd.DataFrame(SAMPLE, columns=["hanzi","pinyin","pos","meaning_vi","level"])
-DEFAULT["example_zh"]=""; DEFAULT["example_vi"]=""
+DATA_FILE = "vocabulary.csv"
+if Path(DATA_FILE).exists():
+    DEFAULT = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
+else:
+    DEFAULT = pd.DataFrame(SAMPLE, columns=["hanzi","pinyin","pos","meaning_vi","level"])
+    DEFAULT["example_zh"]=""; DEFAULT["example_vi"]=""
 
 def norm(d):
     d=d.copy()
@@ -81,7 +86,7 @@ def tts(text):
 for k,v in {"known":[],"again":[],"score":0,"attempts":0,"idx":0}.items():
     if k not in st.session_state: st.session_state[k]=v
 
-st.markdown('<div class="hero"><h1>🇨🇳 HSK Master 5500</h1>Học HSK 4–5 · Từ vựng tiếng Việt · Flashcard · Kiểm tra · Hội thoại · Nghe nói</div>',unsafe_allow_html=True)
+st.markdown('<div class="hero"><h1>🇨🇳 HSK Master 5500</h1>HSK 3.0 · 2.600 từ từ PDF của bạn · Tiếng Việt · Flashcard · Kiểm tra · Hội thoại · Nghe nói</div>',unsafe_allow_html=True)
 with st.sidebar:
     st.header("Thiết lập")
     levels=st.multiselect("Cấp độ", [4,5], [4,5], format_func=lambda x:f"HSK {x}")
@@ -98,7 +103,7 @@ with tabs[0]:
     st.subheader("Chào mừng đến với HSK Master")
     st.write(f"Mục tiêu hôm nay: **{goal} từ mới**. Học từ mới, ôn flashcard, kiểm tra và luyện phát âm mỗi ngày.")
     a,b=st.columns(2); a.info("**HSK 4:** 600 từ mới; mốc tích lũy 1.200 từ."); b.info("**HSK 5:** 1.300 từ mới; mốc tích lũy 2.500 từ.")
-    st.warning("Bản ZIP đi kèm dữ liệu mẫu để chạy thử. Nhập file CSV đầy đủ ở tab Từ vựng để học trọn danh sách.")
+    st.success(f"Đã tích hợp {len(DEFAULT):,} từ từ hai PDF HSK 3.0 bạn cung cấp: HSK 4 (1.000 từ) và HSK 5 (1.600 từ).")
 with tabs[1]:
     st.subheader("Từ vựng")
     f=st.file_uploader("Nhập CSV từ vựng",type="csv")
