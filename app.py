@@ -115,7 +115,7 @@ with tabs[2]:
     st.subheader("Flashcard")
     pool=df[~df.hanzi.isin(known)].reset_index(drop=True)
     if pool.empty: pool=df.reset_index(drop=True)
-    r=pool[st.session_state.idx%len(pool)]
+    r=pool.iloc[st.session_state.idx%len(pool)]
     st.markdown(f'<div class="hanzi">{r.hanzi}</div><div class="pinyin">{r.pinyin}</div><p style="text-align:center">HSK {r.level} · {r.pos}</p>',unsafe_allow_html=True)
     if st.button("🔊 Nghe phát âm"): tts(r.hanzi)
     if st.toggle("Hiện nghĩa"): st.success(r.meaning_vi)
